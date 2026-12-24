@@ -10,7 +10,9 @@ export class Print {
     Object.assign(this, { canvas, kind, state, onChange, plan: null, flight: null, t: 0, ok: true });
     this.handles = canvas.parentElement.querySelectorAll("[data-handle]");
     for (const h of this.handles) this.bind(h);
-    new ResizeObserver(() => this.draw()).observe(canvas);
+    // drawing sets the canvas size, so it waits for the next frame: inside the callback it would restart the layout
+    let due = 0;
+    new ResizeObserver(() => { due ||= requestAnimationFrame(() => { due = 0; this.draw(); }); }).observe(canvas.parentElement);
   }
   // km to pixels
   px(along, v) {

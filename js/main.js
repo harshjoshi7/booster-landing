@@ -7,10 +7,44 @@ const OWN_FILE = "data/two_stage_hydrolox.json";
 const SOFT = 6;                                        // m/s, touchdown faster than this is called a crash (assumption)
 
 const S = { along: -1, height: 10, across: 0.1, wind: 5, windDir: 1.2, propellant: 5.3, throttle: 57, tilt: 20, surprise: 2, rocket: "falcon", engines: 9, cfg: null, site: "ship", view: "tripod" };
-const photo = new Photograph($("view"));
+// Without 3D graphics the plan, the two small prints and the numbers still work, so the photograph becomes a stand-in.
+function makePhoto() {
+  try {
+    return new Photograph($("view"));
+  } catch (e) {
+    console.warn("No 3D view:", e.message);
+    $("no3d").hidden = false;
+    return Object.fromEntries(["build", "setPlan", "setFlight", "setSite", "draw", "drawEmpty", "landings", "resize"].map((k) => [k, () => {}]).concat([["orbit", {}]]));
+  }
+}
+const photo = makePhoto();
 const change = (done) => { labels(); prints.forEach((p) => p.draw()); if (done) ask(); else later(); };
 const prints = [new Print($("side"), "side", S, change), new Print($("above"), "above", S, change)];
-const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+
+// The planner runs in a worker. Some previews block workers: then it runs on this page instead, which only means
+// that the page pauses while it plans.
+let worker = null, here = null, pending = null, alive = false;
+function send(m) {
+  pending = m;
+  if (here) here.then((s) => s.request(m, (d) => receive(d)), (e) => receive({ id: m.id, kind: "error", engine: true, message: String(e?.message || e) }));
+  else worker.postMessage(m);
+}
+function runHere() {
+  if (here || alive) return;
+  worker?.terminate();
+  here = import("./service.js");
+  if (pending) send(pending);
+}
+try {
+  worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = ({ data }) => { alive = true; if (data.kind !== "hello") receive(data); };
+  worker.onerror = (e) => {
+    e.preventDefault();
+    if (alive) receive({ id, kind: "error", engine: true, message: e.message || "the background worker stopped" });
+    else runHere();
+  };
+  setTimeout(runHere, 8000);
+} catch { runHere(); }
 
 let goodCfg = null, id = 0, flight = null, plan = null, facts = null, playing = false, t = 0, last = 0, timer = 0, stale = true;
 let still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +55,7 @@ function ask() {
   stale = true;
   $("wait").textContent = "Looking for a landing…";
   $("wait").hidden = false;
-  worker.postMessage({ id: ++id, rocket: S.rocket, engines: S.engines, cfg: S.cfg, throttle: S.throttle / 100, tilt: S.tilt * Math.PI / 180,
+  send({ id: ++id, rocket: S.rocket, engines: S.engines, cfg: S.cfg, throttle: S.throttle / 100, tilt: S.tilt * Math.PI / 180,
     propellant: S.propellant * 1000, height: S.height * 1000, along: S.along * 1000, across: S.across * 1000, wind: [S.wind, S.windDir], surprise: S.surprise });
 }
 
@@ -48,7 +82,7 @@ function wrap(d) {
     at(t) { return this.frame(Math.min(Math.max(Math.round(t / 0.02), 0), n - 1)); } };
 }
 
-worker.onmessage = ({ data: d }) => {
+function receive(d) {
   if (d.id !== id) return;
   if (d.kind === "plan") {
     const l = d.look, xd = 0.28 * l.x_base + 0.72 * l.length / 2;
@@ -88,13 +122,15 @@ worker.onmessage = ({ data: d }) => {
     report();
     drawLimits();
     show();
+  } else if (d.kind === "error" && d.engine) {
+    verdict("The planner could not run here", "Open the page in a normal browser window such as Chrome, Edge or Firefox. A preview pane may block what it needs.", `The browser said: ${d.message}`, true);
+    $("wait").hidden = true;
   } else if (d.kind === "error") {
     S.cfg = goodCfg || S.cfg;
     verdict("That rocket cannot be read", d.message[0].toUpperCase() + d.message.slice(1) + ".", "Use a configuration file from the rocket sizing project.", true);
     $("wait").hidden = true;
   }
-};
-worker.onerror = () => { verdict("The planner did not start", "Reload the page. It needs a browser with WebAssembly.", "", true); $("wait").hidden = true; };
+}
 
 function verdict(title, detail, more, bad) {
   $("verdict").textContent = title;

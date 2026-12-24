@@ -28,6 +28,7 @@
   <section class="photo">
     <figure class="print big">
       <canvas id="view" role="img" aria-label="The landing in 3D. Drag to look around."></canvas>
+      <p id="no3d" class="no3d" hidden>This window has no 3D graphics, so the photograph is missing. The plan and the numbers below still work.</p>
       <p id="wait" class="wait" role="status">Looking for a landing…</p>
       <p id="stamp" class="stamp" aria-hidden="true"></p>
     </figure>
@@ -76,6 +77,24 @@
     </div>
   </section>
 </main>
+<script>
+// Says on the page why it could not start. main.js sets window.app once it runs.
+{
+  const why = (reason) => {
+    if (window.app) return;
+    const file = location.protocol === "file:" && !document.getElementById("as");
+    document.getElementById("verdict").textContent = "The page could not start";
+    document.getElementById("detail").textContent = file
+      ? "This is the source copy, which needs a local web server. Open the single file long-exposure.html, or follow the steps in README.md."
+      : "Open it in a current version of Chrome, Edge or Firefox. A preview pane may block what it needs.";
+    document.getElementById("more").textContent = reason ? "The browser said: " + reason : "";
+    document.getElementById("wait").hidden = true;
+  };
+  addEventListener("error", (e) => why(e.message || (e.target.src ? "could not load " + e.target.src.split("/").pop() : "")), true);
+  addEventListener("unhandledrejection", (e) => why(String(e.reason)));
+  setTimeout(why, 20000);
+}
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
