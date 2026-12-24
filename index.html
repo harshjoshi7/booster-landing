@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Exposure: land a rocket booster</title>
+<meta name="description" content="Drag the start point and the wind, and a fuel-optimal planner finds the landing. A 6-DOF booster then flies it, live in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314213d'/%3E%3Cpath d='M7 3c5 6 9 13 10 25' stroke='%23ff9a4d' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/archivo/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<main>
+  <section class="views" aria-label="Start point and wind">
+    <header><h1>Long Exposure</h1><p>Drag the start point or the wind, and see if the booster can still land.</p></header>
+    <figure class="print side">
+      <canvas id="side" role="img" aria-label="The flight seen from the side"></canvas>
+      <button class="handle" data-handle="start" id="hSide" aria-label="Start point, side view. Arrow keys move it."><span id="tagSide"></span></button>
+    </figure>
+    <figure class="print above">
+      <canvas id="above" role="img" aria-label="The flight seen from above"></canvas>
+      <button class="handle" data-handle="start" id="hAbove" aria-label="Start point, seen from above. Arrow keys move it."></button>
+      <button class="handle wind" data-handle="wind" id="hWind" aria-label="Wind. Arrow keys change it."><span id="tagWind"></span></button>
+    </figure>
+  </section>
+
+  <section class="photo">
+    <figure class="print big">
+      <canvas id="view" role="img" aria-label="The landing in 3D. Drag to look around."></canvas>
+      <p id="wait" class="wait" role="status">Looking for a landing…</p>
+      <p id="stamp" class="stamp" aria-hidden="true"></p>
+    </figure>
+
+    <div class="under">
+      <div class="strip">
+        <button id="play" class="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg><span id="playText">Fly it</span></button>
+        <div class="line">
+          <canvas id="limits" aria-hidden="true"></canvas>
+          <input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Time in the flight">
+        </div>
+      </div>
+      <div class="caption">
+        <div class="result" aria-live="polite">
+          <h2 id="verdict">Looking for a landing</h2>
+          <p id="detail"></p>
+          <p id="more"></p>
+        </div>
+        <form id="controls" onsubmit="return false">
+          <div class="field"><label for="propellant">Propellant left</label><output id="oPropellant"></output><input type="range" id="propellant" min="1" max="8" step="0.1"></div>
+          <div class="field"><label for="throttle">Lowest throttle</label><output id="oThrottle"></output><input type="range" id="throttle" min="30" max="75" step="1"></div>
+          <div class="field"><label for="tilt">Tilt limit in the burn</label><output id="oTilt"></output><input type="range" id="tilt" min="2" max="30" step="1"></div>
+          <div class="field"><label for="surprise">Wind not in the forecast</label><output id="oSurprise"></output><input type="range" id="surprise" min="0" max="8" step="0.5"></div>
+        </form>
+        <div class="choices">
+          <fieldset><legend>Rocket</legend>
+            <label><input type="radio" name="rocket" value="falcon" checked><span>Falcon 9 size</span></label>
+            <label><input type="radio" name="rocket" value="own"><span>Your own</span></label>
+          </fieldset>
+          <fieldset id="ownBox" hidden><legend>Your rocket</legend>
+            <label class="num">Engines <input type="number" id="engines" min="1" max="30" value="9"></label>
+            <label class="file"><input type="file" id="file" accept=".json,application/json"><span id="fileName">Load a sizing file</span></label>
+          </fieldset>
+          <fieldset><legend>Landing on</legend>
+            <label><input type="radio" name="site" value="ship" checked><span>Ship</span></label>
+            <label><input type="radio" name="site" value="pad"><span>Pad</span></label>
+          </fieldset>
+          <fieldset><legend>Camera</legend>
+            <label><input type="radio" name="view" value="tripod" checked><span>Tripod</span></label>
+            <label><input type="radio" name="view" value="chase"><span>Chase</span></label>
+            <label><input type="radio" name="view" value="deck"><span>Deck</span></label>
+          </fieldset>
+          <label class="tick"><input type="checkbox" id="dots"><span>Show 200 test landings</span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
