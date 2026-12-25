@@ -23,7 +23,7 @@ function inPlay(p, veh, lim, wnd) {
   return out;
 }
 
-async function makeVehicle(r) {
+export async function makeVehicle(r) {
   if (r.rocket !== "own") return [new Vehicle({ throttle_min: r.throttle }), null];
   tables ||= loadTables(await (await fetch(new URL("../vendor/rocket-sizing/tables.json", import.meta.url))).json());
   const own = ownBooster(tables, r.cfg, r.engines, r.throttle);

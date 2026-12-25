@@ -98,7 +98,7 @@ export class Photograph {
           vec3 l = flame - w; float ld = length(l); l /= ld;
           float g = pow(max(dot(r, l), 0.0), 90.0);
           col += vec3(1.0, 0.50, 0.20) * power * (g * 2.4 + 22.0 / (ld + 30.0) * max(dot(n, l), 0.0) * 0.6);
-          col = mix(col, skyColour(vec3(v.x, 0.004, v.z)), 1.0 - exp(-dist * 0.00009 / (1.0 + cameraPosition.y * 0.0012)));
+          col = mix(col, skyColour(vec3(v.x, 0.004, v.z)), 1.0 - exp(-dist * 0.00009 / (1.0 + cameraPosition.y * 0.0012) * (1.0 - 0.97 * smoothstep(0.02, 0.6, -v.y))));
           gl_FragColor = vec4(col, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -385,6 +385,7 @@ export class Photograph {
     this.burnTrail.material.uniforms.upto.value = this.fallTrail.material.uniforms.upto.value = f.t;
     this.planLine.visible = !over && this.view !== "chase";
     this.aim(p, q, over, land);
+    this.dress?.(f, time, over);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -453,7 +454,9 @@ export class Photograph {
   zoom(k) { this.orbit.dist = Math.min(Math.max(this.orbit.dist * k, 45), 420); }
 
   resize() {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight, r = Math.min(devicePixelRatio, 2);
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (!w || !h) return;
+    const r = Math.min(devicePixelRatio, 2);
     if (this.canvas.width === Math.floor(w * r) && this.canvas.height === Math.floor(h * r)) return;
     this.renderer.setPixelRatio(r);
     this.renderer.setSize(w, h, false);

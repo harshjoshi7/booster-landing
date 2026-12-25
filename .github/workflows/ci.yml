@@ -12,3 +12,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - run: node --test tests/js/parity.test.mjs
+      - run: node --test tests/js/game.test.mjs

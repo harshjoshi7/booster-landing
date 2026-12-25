@@ -3,17 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Long Exposure: land a rocket booster</title>
-<meta name="description" content="Drag the start point and the wind, and a fuel-optimal planner finds the landing. A 6-DOF booster then flies it, live in your browser.">
+<title>Land the booster</title>
+<meta name="description" content="Interactive 3D game about landing a reusable rocket booster on a drone ship or a pad at dusk. Light the engine at the right moment, or steer and throttle yourself, and compare with the computer's landing. Five missions, stars and a landing planner.">
+<meta name="description" content="Land a reusable rocket booster yourself, in a real 6-DOF flight simulation, and compare with a fuel-optimal computer landing.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314213d'/%3E%3Cpath d='M7 3c5 6 9 13 10 25' stroke='%23ff9a4d' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" href="vendor/archivo/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lab.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
 </head>
-<body>
-<main>
+<body data-screen="load">
+<canvas id="sky" role="img" aria-label="The booster and the landing site in 3D. Drag to look around."></canvas>
+<canvas id="over" data-on="fly" aria-hidden="true" hidden></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div id="fail" role="alert" hidden><h2>The page could not start</h2><p id="failSay"></p><p id="failWhy"></p></div>
+
+<main id="home" data-on="home" hidden>
+  <h1>Land the booster</h1>
+  <p class="lead">It falls at 800 km/h and its engine is too strong to hover. You get a few seconds to light it.</p>
+  <p class="row"><button id="play" class="main">Play</button><button id="plan" class="line">Plan your own landing</button><button id="facts" class="plain">How real is this?</button></p>
+  <nav id="cards" aria-label="Missions"></nav>
+</main>
+
+<section id="brief" class="sheet" data-on="brief" hidden>
+  <button class="plain" data-home>All missions</button>
+  <h2 id="bName"></h2>
+  <p id="bSay" class="lead"></p>
+  <dl id="bFacts"></dl>
+  <div class="seg" role="group" aria-label="Controls"><button id="mEasy">One button</button><button id="mFull">Full control</button></div>
+  <p id="mSay"></p>
+  <p class="row"><button id="start" class="main">Start</button><button id="watch" class="line">Watch the computer</button></p>
+</section>
+
+<section id="watchBox" data-on="watch" hidden><p id="wSay" class="shout"></p><p class="row"><button class="main" id="redo">Fly it yourself</button><button class="line" data-home>All missions</button></p></section>
+
+<section id="hud" data-on="fly" aria-label="Flight" hidden>
+  <p id="call" class="shout" role="status"></p>
+  <div id="tools"><button id="cam">Camera</button><button id="mute">Sound on</button><button id="pause">Pause</button></div>
+  <div id="bar">
+    <div class="dials">
+      <div class="dial"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="rail" pathLength="100" d="M18 82a45 45 0 1 1 64 0"/><path id="dSpeed" pathLength="100" d="M18 82a45 45 0 1 1 64 0"/></svg><p><span>Speed</span><b id="vSpeed">0</b><i>km/h</i></p></div>
+      <div class="dial"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="rail" pathLength="100" d="M18 82a45 45 0 1 1 64 0"/><path id="dAlt" pathLength="100" d="M18 82a45 45 0 1 1 64 0"/></svg><p><span>Altitude</span><b id="vAlt">0</b><i id="uAlt">m</i></p></div>
+    </div>
+    <ol id="steps"><li>Fall</li><li>Engine on</li><li>Legs out</li><li>Touchdown</li></ol>
+    <div id="stock">
+      <svg id="engines" viewBox="0 0 44 44" role="img" aria-label="Engines: the middle one of nine does the landing"><circle cx="22" cy="22" r="5"/><circle cx="22" cy="7" r="5"/><circle cx="32.6" cy="11.4" r="5"/><circle cx="37" cy="22" r="5"/><circle cx="32.6" cy="32.6" r="5"/><circle cx="22" cy="37" r="5"/><circle cx="11.4" cy="32.6" r="5"/><circle cx="7" cy="22" r="5"/><circle cx="11.4" cy="11.4" r="5"/></svg>
+      <div><p><span>Propellant</span> <b id="tankV"></b></p><div class="tank"><i id="tank"></i></div><p id="startsV"></p></div>
+    </div>
+  </div>
+  <div id="stick" aria-label="Steering stick" role="application"><i id="nub"></i></div>
+  <button id="off">Engine off</button>
+  <button id="fire"><b>Light engine</b></button>
+  <div id="pauseBox" class="sheet" hidden><h2>Paused</h2>
+    <p class="keys">Space: engine. Arrow keys: steer. X: engine off. C: camera. R: restart. M: sound.</p>
+    <p class="row"><button id="resume" class="main">Carry on</button><button id="restart" class="line">Restart</button><button class="line" data-home>All missions</button></p></div>
+</section>
+
+<section id="result" class="sheet" data-on="photo" aria-live="polite" hidden>
+  <h2 id="rTitle"></h2>
+  <p id="rTip"></p>
+  <ul id="rStars"></ul>
+  <table id="rTable"></table>
+  <p class="key"><i class="you"></i>your burn <i class="pc"></i>the computer's burn</p>
+  <p class="row"><button id="again" class="main">Fly again</button><button id="next" class="line">Next mission</button><button id="save" class="line">Save the picture</button><button class="line" data-home>All missions</button></p>
+</section>
+
+<dialog id="real"><h2>How real is this?</h2>
+  <p>The booster is a 6-degree-of-freedom simulation the size of a Falcon 9 first stage, with a gimballed engine, grid fins, thrusters, wind and gusts. Its drag comes from the measured speed of real landings. At its lowest throttle the engine still pushes with 2.1 times the empty weight, so it cannot hover.</p>
+  <p>The computer's landing comes from a planner that finds the path burning the least propellant. It agrees within 0.1% with an independent optimiser.</p>
+  <p>Three engine starts, the limits for a safe landing and the help with steering are choices made for the game. Clouds, smoke, fire and sound are for show.</p>
+  <form method="dialog"><button class="main">Close</button></form></dialog>
+
+<section id="lab" data-on="lab" hidden><div id="desk">
   <section class="views" aria-label="Start point and wind">
-    <header><h1>Long Exposure</h1><p>Drag the start point or the wind, and see if the booster can still land.</p></header>
+    <header><button id="back">Back to the game</button><h1>Plan a landing</h1><p id="labSay">Drag the start point or the wind, and see if the booster can still land.</p></header>
     <figure class="print side">
       <canvas id="side" role="img" aria-label="The flight seen from the side"></canvas>
       <button class="handle" data-handle="start" id="hSide" aria-label="Start point, side view. Arrow keys move it."><span id="tagSide"></span></button>
@@ -35,7 +98,7 @@
 
     <div class="under">
       <div class="strip">
-        <button id="play" class="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg><span id="playText">Fly it</span></button>
+        <div class="duo"><button id="replay" class="play"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg><span id="playText">Replay</span></button><button id="take" class="play" disabled>Fly it yourself</button></div>
         <div class="line">
           <canvas id="limits" aria-hidden="true"></canvas>
           <input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Time in the flight">
@@ -59,7 +122,7 @@
             <label><input type="radio" name="rocket" value="own"><span>Your own</span></label>
           </fieldset>
           <fieldset id="ownBox" hidden><legend>Your rocket</legend>
-            <label class="num">Engines <input type="number" id="engines" min="1" max="30" value="9"></label>
+            <label class="num">Engines <input type="number" id="nEngines" min="1" max="30" value="9"></label>
             <label class="file"><input type="file" id="file" accept=".json,application/json"><span id="fileName">Load a sizing file</span></label>
           </fieldset>
           <fieldset><legend>Landing on</legend>
@@ -76,25 +139,24 @@
       </div>
     </div>
   </section>
-</main>
+</div></section>
 <script>
-// Says on the page why it could not start. main.js sets window.app once it runs.
+// Says on the page why it could not start. game.js sets window.app once it runs.
 {
   const why = (reason) => {
     if (window.app) return;
     const file = location.protocol === "file:" && !document.getElementById("as");
-    document.getElementById("verdict").textContent = "The page could not start";
-    document.getElementById("detail").textContent = file
+    document.getElementById("fail").hidden = false;
+    document.getElementById("failSay").textContent = file
       ? "This is the source copy, which needs a local web server. Open the single file long-exposure.html, or follow the steps in README.md."
       : "Open it in a current version of Chrome, Edge or Firefox. A preview pane may block what it needs.";
-    document.getElementById("more").textContent = reason ? "The browser said: " + reason : "";
-    document.getElementById("wait").hidden = true;
+    document.getElementById("failWhy").textContent = reason ? "The browser said: " + reason : "";
   };
   addEventListener("error", (e) => why(e.message || (e.target.src ? "could not load " + e.target.src.split("/").pop() : "")), true);
   addEventListener("unhandledrejection", (e) => why(String(e.reason)));
   setTimeout(why, 20000);
 }
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/game.js"></script>
 </body>
 </html>
