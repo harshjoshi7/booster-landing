@@ -55,8 +55,11 @@ function ask() {
   stale = true;
   $("wait").textContent = "Looking for a landing…";
   $("wait").hidden = false;
-  send({ id: ++id, rocket: S.rocket, engines: S.engines, cfg: S.cfg, throttle: S.throttle / 100, tilt: S.tilt * Math.PI / 180,
-    propellant: S.propellant * 1000, height: S.height * 1000, along: S.along * 1000, across: S.across * 1000, wind: [S.wind, S.windDir], surprise: S.surprise });
+  send({ id: ++id, ...request() });
+}
+function request() {
+  return { rocket: S.rocket, engines: S.engines, cfg: S.cfg, throttle: S.throttle / 100, tilt: S.tilt * Math.PI / 180,
+    propellant: S.propellant * 1000, height: S.height * 1000, along: S.along * 1000, across: S.across * 1000, wind: [S.wind, S.windDir], surprise: S.surprise };
 }
 
 function labels() {
@@ -100,7 +103,7 @@ function receive(d) {
       photo.setFlight(null);
       verdict("No landing meets these limits", "The planner is checking what would help.", "", true);
       $("wait").textContent = "No landing";
-      $("play").disabled = true;
+      $("replay").disabled = $("take").disabled = true;
       $("stamp").textContent = "";
       setPlaying(false);
       show();
@@ -116,7 +119,8 @@ function receive(d) {
     for (const p of prints) p.flight = flight;
     stale = false;
     $("wait").hidden = true;
-    $("play").disabled = false;
+    $("replay").disabled = $("take").disabled = false;
+    raw = d;
     if (!playing) t = flight.end;
     t = Math.min(t, flight.end);
     report();
@@ -151,6 +155,7 @@ function report() {
 
 const ROWS = [["full", "full thrust"], ["low", "lowest throttle"], ["tilt", "tilt"], ["air", "angle to the air"], ["turn", "turn rate"]];
 function drawLimits() {
+  if ($("lab").hidden) return;
   const c = $("limits"), r = Math.min(devicePixelRatio, 2), w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d"), x0 = 104;
   c.width = w * r; c.height = h * r;
   g.scale(r, r);
@@ -172,6 +177,7 @@ function drawLimits() {
 }
 
 function show(now = performance.now()) {
+  if ($("lab").hidden) return;
   photo.resize();
   for (const p of prints) { p.t = t; p.draw(); }
   if (!flight) {
@@ -185,7 +191,7 @@ function show(now = performance.now()) {
 }
 function setPlaying(on) {
   playing = on;
-  $("playText").textContent = on ? "Pause" : "Fly it";
+  $("playText").textContent = on ? "Pause" : "Replay";
   $("playIcon").setAttribute("d", on ? "M4 3h4v14H4zM12 3h4v14h-4z" : "M5 3l12 7-12 7z");
 }
 function loop(now) {
@@ -197,7 +203,7 @@ function loop(now) {
 }
 photo.changed = () => { if (still && !playing) show(); };
 
-$("play").onclick = () => {
+$("replay").onclick = () => {
   if (!playing && t >= flight.end - 0.05) t = Math.max(0, flight.ignite - (S.view === "tripod" ? 4 : 12));
   setPlaying(!playing);
 };
@@ -213,7 +219,7 @@ document.querySelectorAll("[name=rocket]").forEach((r) => (r.onchange = async ()
   if (r.value === "own" && !S.cfg) S.cfg = await (await fetch(OWN_FILE)).json();
   ask();
 }));
-$("engines").onchange = (e) => { S.engines = Math.min(Math.max(Math.round(+e.target.value) || 1, 1), 30); e.target.value = S.engines; ask(); };
+$("nEngines").onchange = (e) => { S.engines = Math.min(Math.max(Math.round(+e.target.value) || 1, 1), 30); e.target.value = S.engines; ask(); };
 $("file").onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;
@@ -223,7 +229,7 @@ $("file").onchange = async (e) => {
     ask();
   } catch { verdict("That file cannot be read", "It is not valid JSON.", "Use a configuration file from the rocket sizing project.", true); }
 };
-let dots = null;
+let dots = null, raw = null;
 $("dots").onchange = async (e) => {
   dots ||= await (await fetch("data/landings.json")).json();
   photo.landings(e.target.checked ? dots.landings : null);
@@ -231,7 +237,10 @@ $("dots").onchange = async (e) => {
   show();
 };
 addEventListener("resize", () => { drawLimits(); show(); });
-window.app = { S, photo, show, ask, set(v) { t = v; show(); }, get flight() { return flight; }, get stale() { return stale; } };
+// the landing on show, for the game
+export const current = () => stale || !flight ? null : { raw, plan, look: facts.look, request: request(), site: S.site };
+export function open() { photo.resize(); drawLimits(); prints.forEach((p) => p.draw()); show(); }
+window.lab = { S, photo, show, ask, set(v) { t = v; show(); }, get flight() { return flight; }, get stale() { return stale; } };
 
 labels();
 await document.fonts.ready;
