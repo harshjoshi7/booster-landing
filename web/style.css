@@ -57,6 +57,8 @@ body button.plain { padding: 10px 6px; min-height: 44px; text-decoration: underl
 @media (pointer: coarse) { #stick { display: block; } .keys { display: none; } }
 #pauseBox { left: 50%; transform: translate(-50%, -50%); }
 
+/* the buttons stay in sight when a panel has to scroll */
+#brief .row, #result .row { position: sticky; bottom: -28px; margin: 0 -30px -28px; padding: 12px 30px 28px; background: #0e1939; }
 #result { gap: 14px; } #rTip { color: var(--soft); }
 #rStars { list-style: none; display: grid; gap: 6px; } #rStars li { display: flex; gap: 10px; align-items: center; color: #a9b6dc; } #rStars li.got { color: #fff; }
 #rTable { border-collapse: collapse; width: 100%; } #rTable td, #rTable th { text-align: right; font-weight: 600; padding: 7px 0; border-top: 1px solid rgb(255 255 255 / .2); } #rTable tr:first-child > * { border: 0; color: var(--soft); font-weight: 400; font-size: 15px; padding-top: 0; } #rTable th[scope=row] { text-align: left; font-weight: 400; color: var(--soft); }
@@ -67,17 +69,28 @@ body button.plain { padding: 10px 6px; min-height: 44px; text-decoration: underl
 #fail { position: fixed; z-index: 30; inset: auto 16px 16px; background: #fff; color: #14213d; border-radius: 18px; padding: 22px 26px; max-width: 640px; } #fail h2 { font-size: 26px; margin-bottom: 8px; }
 
 @media (max-width: 1120px) { #steps { display: none; } #bar { grid-template-columns: auto minmax(0, 1fr); } #stock { justify-self: end; } }
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait), (max-width: 560px) {
   #home { padding-bottom: 16px; } #home .lead { margin: 12px 0 16px; }
   #cards { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 43%; overflow-x: auto; margin: 18px calc(-1 * var(--pad)) 0; padding: 4px var(--pad) 6px; pointer-events: auto; scroll-snap-type: x proximity; } .card { scroll-snap-align: center; min-height: 76px; }
   .sheet { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; transform: none; padding: 20px 20px 18px; gap: 12px; max-height: calc(100dvh - 24px); } #pauseBox { left: 12px; transform: none; }
-  #result { gap: 8px; max-height: 70dvh; } #result .key { display: none; } #result .row { gap: 8px; } #result .main, #result .line { padding: 9px 16px; min-height: 46px; font-size: 16px; } #rTable td, #rTable th { padding: 4px 0; } .sheet h2 { font-size: 30px; }
-  #mSay { min-height: 5.8em; }
+  #result { gap: 7px; max-height: calc(100dvh - 24px); } #rStars { font-size: 15px; gap: 2px; } #result .key { display: none; } #result .row { gap: 8px; } #result .main, #result .line { padding: 9px 16px; min-height: 46px; font-size: 16px; } #rTable td, #rTable th { padding: 4px 0; } .sheet h2 { font-size: 30px; }
+  #mSay { min-height: 5.8em; } #brief .row, #result .row { bottom: -18px; margin: 0 -20px -18px; padding: 10px 20px 18px; }
   #call { top: 74px; right: 18px; font-size: 25px; } #tools { left: 18px; right: 18px; top: 14px; } #tools button { flex: 1; padding: 8px; }
   #bar { padding: 60px 14px 150px; gap: 8px; } .dials { gap: 4px; } .dial { width: 92px; height: 84px; } .dial svg { height: 92px; } .dial p { inset: 14px 0 0; } .dial b { font-size: 22px; } .dial span, .dial i { font-size: 11.5px; }
   #stock { margin: 0; gap: 10px; font-size: 13px; } #engines { width: 40px; } .tank { width: 92px; }
   #fire { right: 18px; bottom: 22px; width: 150px; height: 112px; } #off { right: auto; left: 178px; bottom: 22px; width: 0; min-width: 64px; min-height: 64px; height: 112px; border-radius: 20px; font-size: 14px !important; line-height: 1.15; } #stick { left: 18px; bottom: 14px; width: 128px; height: 128px; }
 }
 @media (max-width: 400px) { #off { left: 154px; min-width: 52px; } #fire { width: 136px; } }
-@media (max-height: 620px) and (min-width: 761px) { .sheet { gap: 9px; padding: 16px 24px; } .sheet h2 { font-size: 28px; } #mSay { min-height: 3em; } #home h1 { font-size: 56px; } #cards { margin-top: 14px; } #bar { padding-bottom: 6px; } #off { bottom: 136px; } #result .key { display: none; } #rTable td, #rTable th { padding: 3px 0; } #stick { bottom: 140px; } }
+@media (max-height: 700px) and (min-width: 761px) { .sheet { gap: 9px; padding: 16px 24px; } #brief .row, #result .row { bottom: -16px; margin: 0 -24px -16px; padding: 10px 24px 16px; } .sheet h2 { font-size: 28px; } #mSay { min-height: 3em; } #home h1 { font-size: 56px; } #cards { margin-top: 14px; } #bar { padding-bottom: 6px; } #off { bottom: 136px; } #result .key { display: none; } #rTable td, #rTable th { padding: 3px 0; } #stick { bottom: 140px; } }
+@media (max-height: 480px) and (min-width: 561px) {
+  #home h1 { font-size: 42px; max-width: none; } #home .lead { margin: 8px 0 12px; font-size: 16px; } #home { padding-bottom: 12px; } .card { min-height: 0; padding: 9px 13px; } .card b { font-size: 15px; white-space: nowrap; }
+  .sheet { max-height: calc(100dvh - 16px); gap: 9px; padding: 16px 24px; } .sheet h2 { font-size: 27px; } #result .key { display: none; } #rTable td, #rTable th { padding: 3px 0; } .sheet .lead { font-size: 16px; } #brief, #result { width: min(590px, 100vw - 2 * var(--pad) - 60px); } #bFacts { gap: 4px 14px; grid-template-columns: repeat(4, auto); }
+  #result { grid-template-columns: 1fr 1fr; gap: 8px 24px; align-items: start; } #rTitle, #rTip, #result .row { grid-column: 1 / -1; } #rTitle { font-size: 24px; } #result .row { flex-wrap: nowrap; gap: 8px; } #bFacts dd { font-size: 17px; } #mSay { font-size: 15px; min-height: 0; }
+  #brief .row, #result .row { bottom: -16px; margin: 0 -24px -16px; padding: 8px 24px 12px; } .sheet button.main, .sheet button.line { min-height: 44px; padding: 8px 18px; font-size: 16px; } #rStars { gap: 1px; font-size: 15px; } #rTable { font-size: 15px; }
+  #result button.main, #result button.line { padding: 8px 13px; font-size: 14.5px; white-space: nowrap; }
+  .shout { font-size: 26px; } #bar { padding-top: 40px; } .dial { width: 92px; height: 82px; } .dial svg { height: 92px; } .dial p { inset: 14px 0 0; } .dial b { font-size: 22px; } .dial span, .dial i { font-size: 11.5px; } .tank { width: 110px; } #stock { margin-right: 160px; }
+  #fire { width: 146px; height: 84px; bottom: 14px; } #fire b { font-size: 19px; } #off { width: 146px; bottom: 106px; } #stick { bottom: 104px; width: 120px; height: 120px; }
+}
+@media (max-height: 480px) and (min-width: 561px) and (max-width: 760px) { #tools { gap: 6px; } #tools button { padding: 8px 9px; font-size: 13.5px; } #cards { gap: 8px; } .card { padding: 9px 10px; } .card b { font-size: 13.5px; } #brief .lead, #mSay { max-width: none; } }
+@media (max-height: 700px) and (orientation: portrait) { #home h1 { font-size: 42px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -18,8 +18,9 @@ try { stage = new Stage($("sky")); } catch (e) { console.warn("No 3D view:", e.m
 window.app = { ready: false };
 
 const keep = () => store.set({ best, help });
-const tall = () => innerWidth <= 760;
-const go = (name) => { if (stage) stage.shift = tall() ? { home: [0.14, -0.5], brief: [0, -0.35], photo: [0, -0.5] }[name] || [0, -0.08] : { home: [0.2, -0.17], brief: [0.17, 0], photo: [0.17, -0.02] }[name] || [0, -0.08]; screen = name; document.body.dataset.screen = name; for (const s of document.querySelectorAll("[data-on]")) s.hidden = !s.dataset.on.split(" ").includes(name); };
+const tall = () => innerWidth <= 560 || (innerWidth <= 760 && innerHeight > innerWidth);
+const go = (name) => { if (stage) stage.shift = tall() ? { home: [0.14, innerHeight < 700 ? -0.62 : -0.5], brief: [0, -0.35], photo: [0, -0.5] }[name] || [0, -0.08] : { home: [innerHeight < 480 ? (innerWidth < 760 ? 0.33 : 0.27) : 0.2, -0.17], brief: [0.17, 0], photo: [0.17, -0.02] }[name] || [0, innerHeight < 480 ? -0.17 : -0.08];
+  if (stage && !tall() && innerHeight > innerWidth && (name === "brief" || name === "photo")) stage.shift = name === "brief" ? [0.08, 0.3] : [0.27, 0]; screen = name; document.body.dataset.screen = name; for (const s of document.querySelectorAll("[data-on]")) s.hidden = !s.dataset.on.split(" ").includes(name); };
 
 /* ---- choosing ---- */
 function cards() {
@@ -172,7 +173,7 @@ function result() {
   $("rTip").textContent = tip(v, r, first, hC);
   $("rStars").innerHTML = ["Landed", "Inside the inner ring, steering yourself", `No more than 5% over the computer's propellant`].map((t, i) => `<li class="${v.stars[i] ? "got" : ""}">${stars([v.stars[i]]).split("</svg>")[0]}</svg>${t}</li>`).join("");
   const line = (name, a, b) => `<tr><th scope="row">${name}</th><td>${a}</td><td>${b}</td></tr>`;
-  $("rTable").innerHTML = `<tr><td></td><th scope="col">You</th><th scope="col">Computer</th></tr>` + line("Engine lit at", first ? dist(first.h) : "never", dist(hC)) + line("Touchdown", `${fmt(r.v_down, 1)} m/s`, `${fmt(c.v_down, 1)} m/s`) + line("Off centre", `${fmt(r.miss, 1)} m`, `${fmt(c.miss, 1)} m`) + line("Propellant", `${fmt(r.fuel)} kg`, `${fmt(c.fuel)} kg`);
+  $("rTable").innerHTML = `<tr><td></td><th scope="col">You</th><th scope="col">Computer</th></tr>` + line("Engine lit at", first ? `${fmt(first.h)} m` : "never", `${fmt(hC)} m`) + line("Touchdown", `${fmt(r.v_down, 1)} m/s`, `${fmt(c.v_down, 1)} m/s`) + line("Off centre", `${fmt(r.miss, 1)} m`, `${fmt(c.miss, 1)} m`) + line("Propellant", `${fmt(r.fuel)} kg`, `${fmt(c.fuel)} kg`);
   if (!M.data) { best[M.id] = [0, 1, 2].map((i) => !!(best[M.id]?.[i] || v.stars[i])); keep(); }
   const i = MISSIONS.indexOf(M);
   $("next").hidden = !v.landed || i < 0 || i === MISSIONS.length - 1;
@@ -187,7 +188,7 @@ function tip(v, r, first, hC) {
   if (v.why === "hard") return help ? "That start left almost nothing in reserve. Light it a little earlier." : "Hold full thrust longer. When the ring is near the inner edge of the band there is no time left.";
   if (v.why === "slide" || v.why === "tip") return help ? "The booster was still correcting sideways at the deck. In wind, a later start leaves it less time to be blown off." : "Let go of the stick for the last few seconds. The booster then stops its sideways drift and stands up.";
   if (!v.on) return help ? "The wind pushed it off course during the burn. Light the engine later." : "Watch the cross on the deck: it shows where you would come down.";
-  if (!v.stars[2]) return `You lit it at ${dist(first.h)}, the computer at ${dist(hC)}. A shorter burn uses less propellant.`;
+  if (!v.stars[2]) return `You lit it at ${fmt(first.h)} m, the computer at ${fmt(hC)} m. A shorter burn uses less propellant.`;
   if (help) return "The timing was right. Take full control for the last star.";
   return v.stars[1] ? "Nothing left to improve but the computer's own numbers." : "Steer for the inner ring to get the last star.";
 }
@@ -204,7 +205,7 @@ function instruments(s, f) {
   g.font = `600 ${small ? 13 : 15}px Archivo, sans-serif`;
   g.shadowColor = "rgba(5,12,40,.7)"; g.shadowBlur = 6;
   const deck = stage.project(0, 0, 0);
-  if (deck && base > 800 && stage.view === "fly") {     // the landing site, while it is still small
+  if (deck && deck[1] < h - $("bar").clientHeight + 60 && base > 800 && stage.view === "fly") {     // the landing site, while it is still small
     const [x, y] = deck, k = clip(9000 / Math.max(base, 60), 9, 60);
     g.strokeStyle = "#fff"; g.lineWidth = 2;
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(x + a * k, y + b * (k - 6)); g.lineTo(x + a * k, y + b * k); g.lineTo(x + a * (k - 6), y + b * k); g.stroke(); }
@@ -247,7 +248,9 @@ function hud(s) {
   $("engines").classList.toggle("lit", on);
   $("startsV").textContent = `${pilot.starts} ${pilot.starts === 1 ? "start" : "starts"} left`;
   $("fire").querySelector("b").textContent = !pilot.burning ? "Light engine" : help ? "Engine on" : pilot.input.full ? "Full thrust" : "Lowest thrust";
-  $("fire").disabled = pilot.done || (pilot.burning && help);
+  $("fire").disabled = pilot.burning && help;
+  $("fire").hidden = pilot.done;
+  $("off").hidden = $("stick").hidden = help || pilot.done;
   const step = pilot.done ? (verdict.landed ? 3 : 2) : on && h < 180 ? 2 : pilot.t_ignite !== null ? 1 : 0;
   [...$("steps").children].forEach((e, i) => e.classList.toggle("done", i <= step));
 }
@@ -285,7 +288,7 @@ function tickAll(dt, now) {
       if (demo.show) return home();
       demo.t = stage.view === "tripod" ? (CALM ? M.rival.end : M.rival.ignite - 2) : M.rival.ignite - 11;
     }
-    if (demo.show && now - sayAt > 400) { sayAt = now; $("wSay").textContent = demo.t < M.rival.ignite ? `Falling, engine off. It lights in ${fmt(M.rival.ignite - demo.t)} s` : demo.t < M.rival.end ? "Burning the least propellant it can" : `Down, ${fmt(M.result.miss, 1)} m from the centre`; }
+    if (demo.show && now - sayAt > 400) { sayAt = now; $("wSay").textContent = demo.t < M.rival.ignite ? `Falling. Engine on in ${fmt(M.rival.ignite - demo.t)} s` : demo.t < M.rival.end ? "Burning the least propellant it can" : `Down, ${fmt(M.result.miss, 1)} m from the centre`; }
   } else if (screen === "fly" && !paused) {
     advance(dt * speedup);
     if (pilot.done && after > (verdict.landed ? 3 : 3.6)) result();

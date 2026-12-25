@@ -4,6 +4,8 @@
 
 A rocket booster falls at 800 km/h with its engine off, lights one engine at the last moment and stops on a pad or a ship. The engine is too strong to hover, so there are only a few seconds in which lighting it works. In the browser you fly that landing yourself, in a full 6-degree-of-freedom simulation, next to a computer that lands with the least propellant.
 
+**Live page: https://harshjoshi7.github.io/booster-landing/**
+
 | | |
 |---|---|
 | ![The start page with five missions](docs/game-home.jpg) | ![A ring closes on an orange band around the falling booster: now is the time to light the engine](docs/game-ring.jpg) |
