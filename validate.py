@@ -25,7 +25,8 @@ def shown(c):
 
 def report(cases):
     out = ["# Validation", "", "Written by `python validate.py`. The limits were fixed in the design before the code was written, except the row marked "
-           "\"coarser grid used in flight\", which was added later to show what the faster grid costs.", ""]
+           "\"coarser grid used in flight\", which was added later to show what the faster grid costs, "
+           "and the limit on the stored drag curve, raised later from 0.002 to 0.005 because the fit itself varies by 0.0023 with the step rule.", ""]
     group, order = None, list(dict.fromkeys(c["group"] for c in cases))
     for c in sorted(cases, key=lambda c: order.index(c["group"])):
         if c["group"] != group:

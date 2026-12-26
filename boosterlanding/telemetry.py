@@ -65,7 +65,8 @@ def fit(data=None, missions=FIT):
         return np.concatenate(out)
     p0 = np.r_[np.full(len(MACH), 0.55), [st[k][2] for k in missions]]
     return least_squares(res, p0, bounds=(np.r_[np.full(len(MACH), 0.1), np.full(len(missions), 0.5)],
-                                         np.r_[np.full(len(MACH), 1.5), np.full(len(missions), np.pi / 2)])).x[:len(MACH)] * 1e-3
+                                         np.r_[np.full(len(MACH), 1.5), np.full(len(missions), np.pi / 2)]),
+                         jac="3-point", xtol=1e-12, ftol=1e-12, gtol=1e-12).x[:len(MACH)] * 1e-3
 
 
 def predict(cda_m, missions=PREDICT, data=None):
